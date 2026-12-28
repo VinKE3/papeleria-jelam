@@ -28,7 +28,13 @@ Sistema web moderno para **Papelería JELAM** (Perú, `S/ PEN`, `America/Lima`) 
   - [x] Grid 2/3 + 1/3: gráfico de área suavizado (`Recharts`, 7 días / 6 meses) + panel de actividad y top 5
   - [x] Tabla interactiva de ventas recientes con buscador, filtros por estado/pago, paginación y vista previa de ticket térmico 58mm imprimible
   - [x] Skeletons (`loading.tsx`) en `/dashboard` y `/dashboard/usuarios`
-- [ ] **Módulo 2 — Catálogo de Productos, Servicios y Escáner**
+- [x] **Módulo 2 — Catálogo de Productos, Servicios y Escáner**
+  - [x] CRUD completo en `/dashboard/productos` (productos físicos vs. servicios)
+  - [x] Generación automática de SKU (`JEL-0001`), validación única de código de barras (`null` cuando está vacío) y soft-delete liberando el código
+  - [x] Modo **Alta rápida con escáner** (mantiene categoría y unidad entre cargas y devuelve foco al lector)
+  - [x] Gestión de categorías con conteo de productos
+  - [x] Margen en vivo (`S/` y `%`), registro automático en `stock_movements`, RBAC estricto (`costPrice` omitido para cajeros)
+  - [x] Activado en `AppShell`, `Ctrl+K` y skeleton `loading.tsx`
 - [ ] **Módulo 3 — Caja Chica (Apertura, Movimientos y Arqueo)**
 - [ ] **Módulo 4 — Punto de Venta (POS) + Ticket Opcional**
 - [ ] **Módulo 5 — Compras, Reposición y Kardex**

@@ -74,9 +74,9 @@ export default async function DashboardLayout({
     });
   }
   notifications.push({
-    id: "module-2-next",
-    title: "Siguiente paso: Módulo 2",
-    description: "Catálogo completo con lector de código de barras y alta rápida.",
+    id: "module-3-next",
+    title: "Siguiente paso: Módulo 3",
+    description: "Caja chica diaria con apertura, egresos rápidos y arqueo.",
     tone: "info",
   });
 

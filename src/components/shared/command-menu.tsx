@@ -95,6 +95,12 @@ export function CommandMenu({ role, items }: CommandMenuProps) {
                 <Home className="size-4" />
                 <span>Inicio (Panel general)</span>
               </CommandItem>
+              <CommandItem
+                onSelect={() => runCommand(() => router.push("/dashboard/productos"))}
+              >
+                <Package className="size-4" />
+                <span>Productos y Servicios</span>
+              </CommandItem>
               {isOwner && (
                 <CommandItem
                   onSelect={() => runCommand(() => router.push("/dashboard/usuarios"))}
@@ -113,7 +119,13 @@ export function CommandMenu({ role, items }: CommandMenuProps) {
                     <CommandItem
                       key={item.id}
                       value={`${item.name} ${item.sku} ${item.categoryName ?? ""}`}
-                      onSelect={() => runCommand(() => router.push("/dashboard"))}
+                      onSelect={() =>
+                        runCommand(() =>
+                          router.push(
+                            `/dashboard/productos?q=${encodeURIComponent(item.sku)}`
+                          )
+                        )
+                      }
                     >
                       <Package className="size-4 shrink-0 text-muted-foreground" />
                       <div className="flex min-w-0 flex-1 items-center justify-between gap-2">

@@ -86,7 +86,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: "Inventario",
     items: [
-      { label: "Productos", href: "/dashboard/productos", icon: Package },
+      { label: "Productos", href: "/dashboard/productos", icon: Package, ready: true },
       { label: "Compras", href: "/dashboard/compras", icon: Truck, ownerOnly: true },
     ],
   },
