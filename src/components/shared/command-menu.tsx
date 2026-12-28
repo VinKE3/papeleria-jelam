@@ -11,6 +11,7 @@ import {
   Search,
   Sun,
   Users,
+  Wallet,
 } from "lucide-react";
 import {
   Command,
@@ -94,6 +95,12 @@ export function CommandMenu({ role, items }: CommandMenuProps) {
               <CommandItem onSelect={() => runCommand(() => router.push("/dashboard"))}>
                 <Home className="size-4" />
                 <span>Inicio (Panel general)</span>
+              </CommandItem>
+              <CommandItem
+                onSelect={() => runCommand(() => router.push("/dashboard/caja"))}
+              >
+                <Wallet className="size-4" />
+                <span>Caja Chica</span>
               </CommandItem>
               <CommandItem
                 onSelect={() => runCommand(() => router.push("/dashboard/productos"))}

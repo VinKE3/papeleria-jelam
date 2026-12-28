@@ -80,7 +80,7 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Inicio", href: "/dashboard", icon: Home, ready: true },
       { label: "Punto de Venta", href: "/dashboard/pos", icon: ShoppingCart },
-      { label: "Caja Chica", href: "/dashboard/caja", icon: Wallet },
+      { label: "Caja Chica", href: "/dashboard/caja", icon: Wallet, ready: true },
     ],
   },
   {

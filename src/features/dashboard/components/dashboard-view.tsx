@@ -44,8 +44,8 @@ type DashboardViewProps = {
 const ROADMAP_MODULES = [
   { step: 1, title: "Base de Datos, Acceso y Equipo", status: "done" as const },
   { step: 2, title: "Catálogo y Escáner de Barras", status: "done" as const },
-  { step: 3, title: "Caja Chica y Arqueo Diario", status: "next" as const },
-  { step: 4, title: "Punto de Venta (POS) + Ticket", status: "pending" as const },
+  { step: 3, title: "Caja Chica y Arqueo Diario", status: "done" as const },
+  { step: 4, title: "Punto de Venta (POS) + Ticket", status: "next" as const },
   { step: 5, title: "Compras y Kardex", status: "pending" as const },
   { step: 6, title: "Reportes de Ganancias", status: "pending" as const },
 ];

@@ -60,9 +60,8 @@ export default async function DashboardLayout({
     notifications.push({
       id: "cash-closed",
       title: "Caja chica cerrada",
-      description:
-        "Aún no hay un turno abierto hoy. Se activará en el Módulo 3 (Caja Chica).",
-      tone: "info",
+      description: "Abre el turno en Caja Chica antes de empezar a cobrar.",
+      tone: "warning",
     });
   }
   if ((lowStock?.value ?? 0) > 0) {
@@ -74,9 +73,9 @@ export default async function DashboardLayout({
     });
   }
   notifications.push({
-    id: "module-3-next",
-    title: "Siguiente paso: Módulo 3",
-    description: "Caja chica diaria con apertura, egresos rápidos y arqueo.",
+    id: "module-4-next",
+    title: "Siguiente paso: Módulo 4",
+    description: "Punto de Venta (POS) rápido con lector de código de barras.",
     tone: "info",
   });
 

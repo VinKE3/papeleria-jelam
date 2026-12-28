@@ -35,7 +35,13 @@ Sistema web moderno para **Papelería JELAM** (Perú, `S/ PEN`, `America/Lima`) 
   - [x] Gestión de categorías con conteo de productos
   - [x] Margen en vivo (`S/` y `%`), registro automático en `stock_movements`, RBAC estricto (`costPrice` omitido para cajeros)
   - [x] Activado en `AppShell`, `Ctrl+K` y skeleton `loading.tsx`
-- [ ] **Módulo 3 — Caja Chica (Apertura, Movimientos y Arqueo)**
+- [x] **Módulo 3 — Caja Chica (Apertura, Movimientos y Arqueo)**
+  - [x] Apertura de turno diario con sencillo inicial y botones rápidos (`S/ 50`, `S/ 100`, `S/ 150`, `S/ 200`)
+  - [x] Ingresos y egresos manuales categorizados con validación de efectivo disponible en servidor
+  - [x] Eliminación de movimientos manuales erróneos (solo dueños) antes del cierre
+  - [x] Cierre con arqueo, recálculo Zero Trust y calculadora de billetes/monedas del Perú (`S/ 200` a `S/ 0.10`)
+  - [x] Desglose de cobros por medio de pago e historial de cierres diarios en `/dashboard/caja`
+  - [x] Activado en `AppShell`, `Ctrl+K`, alertas de campana y skeleton `loading.tsx`
 - [ ] **Módulo 4 — Punto de Venta (POS) + Ticket Opcional**
 - [ ] **Módulo 5 — Compras, Reposición y Kardex**
 - [ ] **Módulo 6 — Dashboard y Métricas de Rentabilidad (conectar 100% vivo)**
