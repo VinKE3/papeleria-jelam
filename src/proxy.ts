@@ -1,0 +1,79 @@
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { verifySignedPayload, type SessionPayload } from "@/lib/security/crypto";
+
+const AUTH_PAGES = ["/login", "/register", "/forgot-password"];
+const PUBLIC_API_ROUTES = ["/api/public", "/api/health"];
+const MOBILE_API_PREFIX = "/api/mobile";
+const SUPER_ADMIN_PAGES = ["/dashboard/admins"];
+
+function isAdmin(role?: SessionPayload["role"]): boolean {
+  return role === "admin" || role === "super_admin";
+}
+
+export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/favicon.ico") ||
+    pathname.match(/\.(png|jpg|jpeg|svg|webp|ico)$/)
+  ) {
+    return NextResponse.next();
+  }
+
+  const isPublicApi = PUBLIC_API_ROUTES.some((route) => pathname.startsWith(route));
+  const isMobileApi = pathname.startsWith(MOBILE_API_PREFIX);
+  const isAuthPage = AUTH_PAGES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  const isApiRoute = pathname.startsWith("/api/");
+  const isSuperAdminPage = SUPER_ADMIN_PAGES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`)
+  );
+
+  // 1. APIs públicas y móviles no usan cookie de sesión web (las móviles validan Bearer token)
+  if (isPublicApi || isMobileApi) {
+    return NextResponse.next();
+  }
+
+  const sessionCookie = request.cookies.get("session_token")?.value;
+  const session = sessionCookie
+    ? await verifySignedPayload<SessionPayload>(sessionCookie)
+    : { valid: false, data: undefined };
+
+  const hasValidAdminSession = session.valid && isAdmin(session.data?.role);
+
+  // 2. Bloquear acceso sin sesión válida a rutas privadas (JSON 401 para APIs, redirect para páginas)
+  if (!hasValidAdminSession && !isAuthPage) {
+    if (isApiRoute) {
+      return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+    }
+    const loginUrl = new URL("/login", request.url);
+    if (pathname.startsWith("/dashboard")) {
+      loginUrl.searchParams.set("redirect", pathname);
+    }
+    const response = NextResponse.redirect(loginUrl);
+    if (sessionCookie) response.cookies.delete("session_token");
+    return response;
+  }
+
+  // 3. Redirigir usuarios autenticados fuera de /login
+  if (hasValidAdminSession && isAuthPage) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  // 4. Restringir rutas de super_admin
+  if (isSuperAdminPage && session.data?.role !== "super_admin") {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  // 5. Proteger /api/admin
+  if (pathname.startsWith("/api/admin") && !hasValidAdminSession) {
+    return NextResponse.json({ error: "Acceso denegado: permisos insuficientes" }, { status: 403 });
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

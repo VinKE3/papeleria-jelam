@@ -1,0 +1,27 @@
+# REGLAS DEL PROYECTO (ARQUITECTURA, DISEÑO, SEGURIDAD, SUPABASE Y EXPO)
+
+## 1. Stack Obligatorio
+- Web: Next.js 16 (App Router, `src/proxy.ts`), TypeScript estricto, Tailwind CSS v4 (`@tailwindcss/turbopack` en `next.config.ts`), shadcn/ui v4 (`@base-ui/react`), Drizzle ORM, Zod v4, React Server Actions.
+- Base de Datos y Storage: Supabase (PostgreSQL Pooler con `prepare: false` + cliente `supabaseAdmin` server-only).
+- Móvil (si existe `mobile/`): Expo Router aislado (NO usar `npm workspaces`), `expo-secure-store`, `expo-notifications`, `expo-image`, `expo-updates`, EAS Build (`buildType: "apk"`).
+
+## 2. Reglas de UI/UX
+- PROHIBIDO el diseño genérico de IA o colores fijos arbitrarios (`bg-blue-600`, `text-gray-400`).
+- Usa EXCLUSIVAMENTE tokens semánticos (`bg-background`, `bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `text-primary-foreground`, `bg-success`, `bg-warning`, `border-border`).
+- Usa `font-mono` para IDs, documentos, fechas y cifras numéricas.
+
+## 3. Estándar de Seguridad Universal (Zero Trust)
+- Cero Identidad del Cliente: nunca recibir `userId`, `tenantId` ni `role` del cliente; obtenerlos del payload firmado en `guardedAction`.
+- Validación Estricta: todo esquema Zod en backend termina en `.strict()`.
+- Tokens firmados (`crypto.ts`): 100% Web Crypto API (sin `Buffer`), siempre con `exp` validado.
+- En Next.js 16 usar `src/proxy.ts` exportando `proxy` (no `middleware.ts`).
+- Rutas `/api/mobile/*`: autenticación Bearer y respuestas JSON `401` (nunca redirecciones HTML).
+- Validar variables de entorno con `import { env } from "@/env"`.
+
+## 4. Separación de Lógica, UI y APIs
+- Extraer estado complejo y handlers a hooks en `features/[modulo]/hooks/`.
+- Encapsular consultas Drizzle ORM en `features/[modulo]/services/`.
+- `src/app/api/[recurso]/route.ts` debe ser un enrutador delgado que importe controladores desde `features/[modulo]/api/`.
+
+## 5. Progreso
+- Actualizar `progress.md` con cada cambio relevante.
