@@ -4,7 +4,8 @@
 Sistema web moderno para **Papelería JELAM** (Perú, `S/ PEN`, `America/Lima`) para reemplazar el registro en papel con control de ventas al contado (Efectivo, Yape, Plin, Transferencia, Tarjeta y pago mixto), caja chica diaria con arqueo, stock real compatible con lector de código de barras, compras a proveedores y métricas de ganancias.
 
 ## 2. Decisiones Técnicas Clave
-- Web: Next.js 16.5.3 (App Router, `src/proxy.ts`, Turbopack) + TypeScript estricto + Tailwind CSS v4 (`@tailwindcss/turbopack`) + shadcn/ui v4 (`@base-ui/react`).
+- Web: Next.js 16.5.3 (App Router, `src/proxy.ts`, Turbopack) + TypeScript estricto + Tailwind CSS v4 (`@tailwindcss/turbopack`) + shadcn/ui v4 (`@base-ui/react`) + Recharts 3.
+- Estética: Estilo Linear/Vercel con neutros zinc/slate, bordes de 1px, acento único índigo (`--primary`), modo claro/oscuro (`next-themes`) y tipografía Geist con `tabular-nums`.
 - Base de Datos & Storage: Supabase (PostgreSQL Transaction Pooler con Drizzle ORM `prepare: false` + Storage server-only en bucket privado `uploads`).
 - Seguridad: `src/proxy.ts`, Web Crypto API HMAC-SHA256 sin `Buffer` con `exp`, `scrypt` + `timingSafeEqual`, Zod v4 `.strict()`, Zero Trust RBAC (`super_admin` / `admin` dueños vs. `user` cajeros).
 - Moneda y Zona Horaria: `PEN (S/)` y `America/Lima`.
@@ -18,14 +19,20 @@ Sistema web moderno para **Papelería JELAM** (Perú, `S/ PEN`, `America/Lima`) 
   - [x] Esquema completo en `src/db/schema/` (11 tablas + 8 enums + relaciones) empujado a Supabase
   - [x] Seed idempotente (`src/db/seed.ts`): usuario `admin`, 7 categorías y 3 servicios de acceso rápido
   - [x] Login seguro (`/login`), logout y redirección raíz (`/`)
-  - [x] Layout `AppShell` con navegación filtrada por rol y `Sheet` móvil
-  - [x] Panel inicial (`/dashboard`) con conteos reales de Supabase
   - [x] Gestión de Equipo y Roles (`/dashboard/usuarios`) para dueños
+- [x] **Rediseño Admin Dashboard (Estilo Linear / Vercel)**
+  - [x] Tema claro/oscuro (`next-themes`) + acento único índigo + Geist con `tabular-nums`
+  - [x] Sidebar colapsable por secciones (*Operación*, *Inventario*, *Gestión*) + `Sheet` móvil
+  - [x] Header con breadcrumbs dinámicos, búsqueda rápida (`Ctrl+K`), tema y campana de alertas reales
+  - [x] 4 KPIs con insignias de tendencia, toggle *Vista demo* / *Datos reales* (RBAC estricto)
+  - [x] Grid 2/3 + 1/3: gráfico de área suavizado (`Recharts`, 7 días / 6 meses) + panel de actividad y top 5
+  - [x] Tabla interactiva de ventas recientes con buscador, filtros por estado/pago, paginación y vista previa de ticket térmico 58mm imprimible
+  - [x] Skeletons (`loading.tsx`) en `/dashboard` y `/dashboard/usuarios`
 - [ ] **Módulo 2 — Catálogo de Productos, Servicios y Escáner**
 - [ ] **Módulo 3 — Caja Chica (Apertura, Movimientos y Arqueo)**
 - [ ] **Módulo 4 — Punto de Venta (POS) + Ticket Opcional**
 - [ ] **Módulo 5 — Compras, Reposición y Kardex**
-- [ ] **Módulo 6 — Dashboard y Métricas de Rentabilidad**
+- [ ] **Módulo 6 — Dashboard y Métricas de Rentabilidad (conectar 100% vivo)**
 
 ## 4. Bloqueos / Notas
 - Cambiar la contraseña inicial de `admin` (`Jelam2026!`) desde `/dashboard/usuarios` después del primer ingreso.
