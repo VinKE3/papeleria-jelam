@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Plataforma Web Modular",
-  description: "Arquitectura escalable y segura",
+  title: "Papelería JELAM — Sistema de Gestión",
+  description: "Punto de venta, caja chica, inventario y reportes para Papelería JELAM",
 };
 
 export default function RootLayout({
