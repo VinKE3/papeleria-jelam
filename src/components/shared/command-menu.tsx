@@ -11,6 +11,7 @@ import {
   Search,
   ShoppingCart,
   Sun,
+  Truck,
   Users,
   Wallet,
 } from "lucide-react";
@@ -116,12 +117,20 @@ export function CommandMenu({ role, items }: CommandMenuProps) {
                 <span>Productos y Servicios</span>
               </CommandItem>
               {isOwner && (
-                <CommandItem
-                  onSelect={() => runCommand(() => router.push("/dashboard/usuarios"))}
-                >
-                  <Users className="size-4" />
-                  <span>Equipo y Roles</span>
-                </CommandItem>
+                <>
+                  <CommandItem
+                    onSelect={() => runCommand(() => router.push("/dashboard/compras"))}
+                  >
+                    <Truck className="size-4" />
+                    <span>Compras y Kardex</span>
+                  </CommandItem>
+                  <CommandItem
+                    onSelect={() => runCommand(() => router.push("/dashboard/usuarios"))}
+                  >
+                    <Users className="size-4" />
+                    <span>Equipo y Roles</span>
+                  </CommandItem>
+                </>
               )}
             </CommandGroup>
 

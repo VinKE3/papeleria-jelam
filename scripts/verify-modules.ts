@@ -8,6 +8,8 @@ import {
   cashRegisters,
   categories,
   products,
+  purchaseItems,
+  purchases,
   saleItems,
   salePayments,
   sales,
@@ -48,6 +50,11 @@ import {
   getPosInitialData,
   voidSale,
 } from "@/features/pos/services/pos.service";
+import {
+  createPurchase,
+  createStockAdjustment,
+  getPurchasesOverview,
+} from "@/features/purchases/services/purchases.service";
 import { signPayload, verifySignedPayload } from "@/lib/security/crypto";
 import { hashPassword, verifyPassword } from "@/lib/security/password";
 
@@ -80,6 +87,7 @@ async function main() {
   const createdCashRegisterIds: string[] = [];
   const createdCashMovementIds: string[] = [];
   const createdSaleIds: string[] = [];
+  const createdPurchaseIds: string[] = [];
 
   let exitCode = 0;
 
@@ -732,6 +740,122 @@ async function main() {
           voidSale({ saleId: cashSale.id, reason: "Intento tardío" }, adminAuth.id),
         /caja ya cerrada/i
       );
+
+      console.log("\n=== BLOQUE 5: Compras, Costo Promedio, Caja Chica y Mermas (Módulo 5) ===");
+
+      // reused actualmente tiene stock=1, cost=1.0000
+      const purExternal = await createPurchase(
+        {
+          supplierName: "QA Mayorista Externo",
+          documentNumber: "B001-QA",
+          paidFromCashRegister: false,
+          notes: "Compra externa QA",
+          items: [{ productId: reused.id, quantityUnits: 3, lineTotal: 6.0 }], // unitCost = 2.0000
+        },
+        adminAuth.id
+      );
+      createdPurchaseIds.push(purExternal.id);
+      assert.equal(purExternal.totalAmount, 6.0);
+
+      // Costo promedio ponderado: (1*1.00 + 6.00) / (1+3) = 7/4 = 1.7500
+      const [afterPurExt] = await db
+        .select({ stock: products.stock, costPrice: products.costPrice })
+        .from(products)
+        .where(eq(products.id, reused.id));
+      assert.equal(afterPurExt.stock, 4);
+      assert.equal(Number.parseFloat(afterPurExt.costPrice), 1.75);
+      ok("createPurchase externa actualiza stock (1→4) y costo promedio ponderado (S/ 1.7500)");
+
+      // Abrir caja para probar compra pagada desde Caja Chica
+      const purReg = await openCashRegister(
+        { openingAmount: 50, notes: "QA Pur Shift" },
+        adminAuth.id
+      );
+      createdCashRegisterIds.push(purReg.id);
+
+      await expectReject(
+        "createPurchase desde caja bloquea si supera efectivo disponible",
+        () =>
+          createPurchase(
+            {
+              supplierName: "QA Exceso",
+              documentNumber: "",
+              paidFromCashRegister: true,
+              notes: "",
+              items: [{ productId: reused.id, quantityUnits: 10, lineTotal: 80.0 }],
+            },
+            adminAuth.id
+          ),
+        /supera el efectivo disponible/i
+      );
+
+      const purCash = await createPurchase(
+        {
+          supplierName: "QA Distribuidor Bebidas",
+          documentNumber: "F001-99",
+          paidFromCashRegister: true,
+          notes: "",
+          items: [{ productId: reused.id, quantityUnits: 4, lineTotal: 11.0 }], // unitCost = 2.75
+        },
+        adminAuth.id
+      );
+      createdPurchaseIds.push(purCash.id);
+
+      // Verificar egreso automático en Caja Chica (50 - 11 = 39)
+      const cashAfterPur = await getCashOverview();
+      assert.equal(cashAfterPur.activeRegister?.manualExpenseTotal, 11);
+      assert.equal(cashAfterPur.activeRegister?.expectedCash, 39);
+
+      // Costo promedio ponderado: (4*1.75 + 11.00) / (4+4) = 18/8 = 2.2500
+      const [afterPurCash] = await db
+        .select({ stock: products.stock, costPrice: products.costPrice })
+        .from(products)
+        .where(eq(products.id, reused.id));
+      assert.equal(afterPurCash.stock, 8);
+      assert.equal(Number.parseFloat(afterPurCash.costPrice), 2.25);
+      ok("createPurchase desde Caja Chica descuenta efectivo (S/ 39.00) y recalcula costo (S/ 2.2500)");
+
+      // Merma (waste) y bloqueo por exceso
+      await createStockAdjustment(
+        {
+          productId: reused.id,
+          type: "waste",
+          quantity: 2,
+          reason: "QA producto dañado",
+        },
+        adminAuth.id
+      );
+      const [afterWaste] = await db
+        .select({ stock: products.stock })
+        .from(products)
+        .where(eq(products.id, reused.id));
+      assert.equal(afterWaste.stock, 6);
+
+      await expectReject(
+        "createStockAdjustment bloquea merma mayor al stock disponible",
+        () =>
+          createStockAdjustment(
+            {
+              productId: reused.id,
+              type: "waste",
+              quantity: 50,
+              reason: "Exceso QA",
+            },
+            adminAuth.id
+          ),
+        /Stock insuficiente/i
+      );
+
+      const purOverview = await getPurchasesOverview();
+      assert.ok(purOverview.purchases.some((p) => p.id === purCash.id));
+      assert.ok(purOverview.kardex.some((k) => k.type === "waste" && k.quantityDelta === -2));
+      ok("createStockAdjustment registra merma y aparece en getPurchasesOverview().kardex");
+
+      // Cerrar caja de prueba de compras
+      await closeCashRegister(
+        { cashRegisterId: purReg.id, countedCash: 39, notes: "QA cierre compras" },
+        adminAuth.id
+      );
     }
 
     console.log(`\n✅ TODAS LAS PRUEBAS PASARON (${passed} verificaciones OK).\n`);
@@ -740,6 +864,15 @@ async function main() {
     console.error("\n❌ FALLÓ UNA PRUEBA:", err);
   } finally {
     console.log("🧹 Limpiando datos temporales de QA en Supabase...");
+    if (createdPurchaseIds.length > 0) {
+      await db
+        .delete(cashMovements)
+        .where(inArray(cashMovements.referenceId, createdPurchaseIds));
+      await db
+        .delete(purchaseItems)
+        .where(inArray(purchaseItems.purchaseId, createdPurchaseIds));
+      await db.delete(purchases).where(inArray(purchases.id, createdPurchaseIds));
+    }
     if (createdSaleIds.length > 0) {
       await db.delete(salePayments).where(inArray(salePayments.saleId, createdSaleIds));
       await db.delete(saleItems).where(inArray(saleItems.saleId, createdSaleIds));

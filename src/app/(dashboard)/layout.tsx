@@ -73,9 +73,9 @@ export default async function DashboardLayout({
     });
   }
   notifications.push({
-    id: "module-5-next",
-    title: "Siguiente paso: Módulo 5",
-    description: "Compras a proveedores, costo unitario y Kardex completo.",
+    id: "module-6-next",
+    title: "Siguiente paso: Módulo 6",
+    description: "Reportes de rentabilidad, top productos y exportación.",
     tone: "info",
   });
 

@@ -50,7 +50,14 @@ Sistema web moderno para **Papelería JELAM** (Perú, `S/ PEN`, `America/Lima`) 
   - [x] Integración directa en tiempo real con **Caja Chica** (`payments` + `expectedCash`)
   - [x] Vista previa e impresión opcional de **ticket térmico 58mm** y anulación exclusiva de dueños (`sale_void`)
   - [x] Activado en `AppShell`, `Ctrl+K` y skeleton `loading.tsx`
-- [ ] **Módulo 5 — Compras, Reposición y Kardex**
+- [x] **Módulo 5 — Compras, Reposición y Kardex**
+  - [x] Exclusivo de dueños (`admin` / `super_admin`) en `/dashboard/compras`
+  - [x] Registro de compras con conversor de cajas/paquetes a unidades y costo unitario resultante en vivo
+  - [x] Actualización automática de stock y **costo promedio ponderado**
+  - [x] Opción de pago desde **Caja Chica** creando egreso `supplier_payment` automático con validación de saldo
+  - [x] Lista de reposición (`stock <= minStock`) con botón **Reponer** en 1 clic
+  - [x] Registro de mermas/ajustes (`waste`, `adjustment_out`, `adjustment_in`) y Kardex filtrable
+  - [x] Activado en `AppShell`, `Ctrl+K` y skeleton `loading.tsx`
 - [ ] **Módulo 6 — Dashboard y Métricas de Rentabilidad (conectar 100% vivo)**
 
 ## 4. Bloqueos / Notas

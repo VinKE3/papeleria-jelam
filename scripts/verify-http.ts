@@ -67,6 +67,7 @@ async function main() {
       "/dashboard/pos",
       "/dashboard/productos",
       "/dashboard/caja",
+      "/dashboard/compras",
       "/dashboard/usuarios",
     ]) {
       const res = await fetch(`${BASE_URL}${path}`, { redirect: "manual" });
@@ -156,6 +157,14 @@ async function main() {
     assert.match(cashierUsers.headers.get("location") ?? "", /\/dashboard$/);
     ok("Cajero: /dashboard/usuarios bloqueado por RBAC (307 → /dashboard)");
 
+    const cashierPurchases = await fetch(`${BASE_URL}/dashboard/compras`, {
+      redirect: "manual",
+      headers: cashierHeaders,
+    });
+    assert.equal(cashierPurchases.status, 307);
+    assert.match(cashierPurchases.headers.get("location") ?? "", /\/dashboard$/);
+    ok("Cajero: /dashboard/compras bloqueado por RBAC (307 → /dashboard)");
+
     // 5. Sesión de Dueño (super_admin)
     const adminUser = await authenticateByUsername("admin", "Jelam2026!");
     assert.ok(adminUser, "admin debe existir");
@@ -202,6 +211,12 @@ async function main() {
     const adminPos = await fetch(`${BASE_URL}/dashboard/pos`, { headers: adminHeaders });
     assert.equal(adminPos.status, 200);
     ok("Dueño: /dashboard/pos carga 200");
+
+    const adminPurchases = await fetch(`${BASE_URL}/dashboard/compras`, {
+      headers: adminHeaders,
+    });
+    assert.equal(adminPurchases.status, 200);
+    ok("Dueño: /dashboard/compras carga 200");
 
     console.log(`\n✅ TODAS LAS PRUEBAS HTTP E2E PASARON (${passed} verificaciones OK).\n`);
   } catch (err) {
