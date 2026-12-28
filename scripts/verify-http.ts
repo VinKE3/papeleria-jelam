@@ -64,6 +64,7 @@ async function main() {
 
     for (const path of [
       "/dashboard",
+      "/dashboard/pos",
       "/dashboard/productos",
       "/dashboard/caja",
       "/dashboard/usuarios",
@@ -141,6 +142,12 @@ async function main() {
     assert.equal(cashierCash.status, 200);
     ok("Cajero: /dashboard/caja carga 200");
 
+    const cashierPos = await fetch(`${BASE_URL}/dashboard/pos`, {
+      headers: cashierHeaders,
+    });
+    assert.equal(cashierPos.status, 200);
+    ok("Cajero: /dashboard/pos carga 200");
+
     const cashierUsers = await fetch(`${BASE_URL}/dashboard/usuarios`, {
       redirect: "manual",
       headers: cashierHeaders,
@@ -191,6 +198,10 @@ async function main() {
     const adminCash = await fetch(`${BASE_URL}/dashboard/caja`, { headers: adminHeaders });
     assert.equal(adminCash.status, 200);
     ok("Dueño: /dashboard/caja carga 200");
+
+    const adminPos = await fetch(`${BASE_URL}/dashboard/pos`, { headers: adminHeaders });
+    assert.equal(adminPos.status, 200);
+    ok("Dueño: /dashboard/pos carga 200");
 
     console.log(`\n✅ TODAS LAS PRUEBAS HTTP E2E PASARON (${passed} verificaciones OK).\n`);
   } catch (err) {

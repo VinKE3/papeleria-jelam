@@ -42,7 +42,14 @@ Sistema web moderno para **Papelería JELAM** (Perú, `S/ PEN`, `America/Lima`) 
   - [x] Cierre con arqueo, recálculo Zero Trust y calculadora de billetes/monedas del Perú (`S/ 200` a `S/ 0.10`)
   - [x] Desglose de cobros por medio de pago e historial de cierres diarios en `/dashboard/caja`
   - [x] Activado en `AppShell`, `Ctrl+K`, alertas de campana y skeleton `loading.tsx`
-- [ ] **Módulo 4 — Punto de Venta (POS) + Ticket Opcional**
+- [x] **Módulo 4 — Punto de Venta (POS) + Ticket Opcional**
+  - [x] Escaneo directo de código de barras (`F2` para enfocar) + botones de acceso rápido 1 clic
+  - [x] Carrito con control de stock, descuento opcional y vuelto automático
+  - [x] Cobro simple (**Efectivo, Yape, Plin, Transferencia, Tarjeta**) y **Pago Mixto**
+  - [x] Descuento atómico de stock + registro automático en `stock_movements` y costo/ganancia congelados en `sale_items`
+  - [x] Integración directa en tiempo real con **Caja Chica** (`payments` + `expectedCash`)
+  - [x] Vista previa e impresión opcional de **ticket térmico 58mm** y anulación exclusiva de dueños (`sale_void`)
+  - [x] Activado en `AppShell`, `Ctrl+K` y skeleton `loading.tsx`
 - [ ] **Módulo 5 — Compras, Reposición y Kardex**
 - [ ] **Módulo 6 — Dashboard y Métricas de Rentabilidad (conectar 100% vivo)**
 

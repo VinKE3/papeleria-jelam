@@ -79,7 +79,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: "Operación",
     items: [
       { label: "Inicio", href: "/dashboard", icon: Home, ready: true },
-      { label: "Punto de Venta", href: "/dashboard/pos", icon: ShoppingCart },
+      { label: "Punto de Venta", href: "/dashboard/pos", icon: ShoppingCart, ready: true },
       { label: "Caja Chica", href: "/dashboard/caja", icon: Wallet, ready: true },
     ],
   },

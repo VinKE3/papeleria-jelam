@@ -9,6 +9,7 @@ import {
   Moon,
   Package,
   Search,
+  ShoppingCart,
   Sun,
   Users,
   Wallet,
@@ -95,6 +96,12 @@ export function CommandMenu({ role, items }: CommandMenuProps) {
               <CommandItem onSelect={() => runCommand(() => router.push("/dashboard"))}>
                 <Home className="size-4" />
                 <span>Inicio (Panel general)</span>
+              </CommandItem>
+              <CommandItem
+                onSelect={() => runCommand(() => router.push("/dashboard/pos"))}
+              >
+                <ShoppingCart className="size-4" />
+                <span>Punto de Venta (POS)</span>
               </CommandItem>
               <CommandItem
                 onSelect={() => runCommand(() => router.push("/dashboard/caja"))}

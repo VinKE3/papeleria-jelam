@@ -73,9 +73,9 @@ export default async function DashboardLayout({
     });
   }
   notifications.push({
-    id: "module-4-next",
-    title: "Siguiente paso: Módulo 4",
-    description: "Punto de Venta (POS) rápido con lector de código de barras.",
+    id: "module-5-next",
+    title: "Siguiente paso: Módulo 5",
+    description: "Compras a proveedores, costo unitario y Kardex completo.",
     tone: "info",
   });
 

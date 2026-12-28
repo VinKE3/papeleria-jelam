@@ -8,6 +8,9 @@ import {
   cashRegisters,
   categories,
   products,
+  saleItems,
+  salePayments,
+  sales,
   stockMovements,
   users,
 } from "@/db/schema";
@@ -40,6 +43,11 @@ import {
   openCashRegister,
 } from "@/features/cash/services/cash.service";
 import { createCashMovementSchema } from "@/features/cash/schemas/cash.schema";
+import {
+  createSale,
+  getPosInitialData,
+  voidSale,
+} from "@/features/pos/services/pos.service";
 import { signPayload, verifySignedPayload } from "@/lib/security/crypto";
 import { hashPassword, verifyPassword } from "@/lib/security/password";
 
@@ -71,6 +79,7 @@ async function main() {
   const createdProductIds: string[] = [];
   const createdCashRegisterIds: string[] = [];
   const createdCashMovementIds: string[] = [];
+  const createdSaleIds: string[] = [];
 
   let exitCode = 0;
 
@@ -567,6 +576,162 @@ async function main() {
       assert.equal(afterClose.activeRegister, null);
       assert.ok(afterClose.history.some((h) => h.id === reg.id && h.difference === -2.5));
       ok("getCashOverview muestra caja cerrada y cierre en historial");
+
+      console.log("\n=== BLOQUE 4: POS, Integración Caja Chica, Kardex y Anulación (Módulo 4) ===");
+
+      // Sin caja abierta no se puede vender
+      await expectReject(
+        "createSale bloquea ventas si la Caja Chica está cerrada",
+        () =>
+          createSale(
+            {
+              items: [{ productId: svc.id, quantity: 2 }],
+              discount: 0,
+              paymentMethod: "cash",
+              cashReceived: 1,
+            },
+            cashier.id
+          ),
+        /abrir la Caja Chica/i
+      );
+
+      const posReg = await openCashRegister(
+        { openingAmount: 50, notes: "QA POS Shift" },
+        cashier.id
+      );
+      createdCashRegisterIds.push(posReg.id);
+
+      // Verificar RBAC en getPosInitialData (no expone costPrice)
+      const posInit = await getPosInitialData();
+      assert.ok(posInit.activeRegister);
+      for (const p of posInit.products) {
+        assert.equal("costPrice" in p, false, "POS nunca debe exponer costPrice");
+      }
+      ok("getPosInitialData omite costPrice para todos los usuarios");
+
+      // Venta en efectivo de producto físico (reused: stock=2, cost=1, sale=2) + servicio (svc: cost=0.0325, sale=0.25)
+      const cashSale = await createSale(
+        {
+          items: [
+            { productId: reused.id, quantity: 1 },
+            { productId: svc.id, quantity: 4 },
+          ],
+          discount: 0.5,
+          paymentMethod: "cash",
+          cashReceived: 10,
+        },
+        cashier.id
+      );
+      createdSaleIds.push(cashSale.id);
+      assert.equal(cashSale.subtotal, 3);
+      assert.equal(cashSale.discount, 0.5);
+      assert.equal(cashSale.total, 2.5);
+      assert.equal(cashSale.cashReceived, 10);
+      assert.equal(cashSale.changeGiven, 7.5);
+      ok("createSale efectivo con descuento y vuelto exacto (S/ 10.00 - S/ 2.50 = S/ 7.50)");
+
+      // Verificar ganancia congelada en DB (total 2.50 - cost 1.00 - 4*0.0325 = 1.37)
+      const [dbCashSale] = await db
+        .select({ totalCost: sales.totalCost, totalProfit: sales.totalProfit })
+        .from(sales)
+        .where(eq(sales.id, cashSale.id));
+      assert.equal(Number.parseFloat(dbCashSale.totalCost), 1.13);
+      assert.equal(Number.parseFloat(dbCashSale.totalProfit), 1.37);
+      ok("createSale congela totalCost (S/ 1.1300) y totalProfit (S/ 1.37) en PostgreSQL");
+
+      // Sobreventa bloqueada (queda stock=1 de reused)
+      await expectReject(
+        "createSale bloquea sobreventa cuando no alcanza el stock",
+        () =>
+          createSale(
+            {
+              items: [{ productId: reused.id, quantity: 5 }],
+              discount: 0,
+              paymentMethod: "cash",
+              cashReceived: 20,
+            },
+            cashier.id
+          ),
+        /Stock insuficiente/i
+      );
+
+      // Venta mixta (Efectivo + Yape) usando el último stock de reused (sale=2.00) + 2*svc (0.50) = 2.50
+      const mixedSale = await createSale(
+        {
+          items: [
+            { productId: reused.id, quantity: 1 },
+            { productId: svc.id, quantity: 2 },
+          ],
+          discount: 0,
+          paymentMethod: "mixed",
+          payments: [
+            { method: "cash", amount: 1.0 },
+            { method: "yape", amount: 1.5 },
+          ],
+          cashReceived: 5.0,
+        },
+        cashier.id
+      );
+      createdSaleIds.push(mixedSale.id);
+      assert.equal(mixedSale.changeGiven, 4.0);
+      ok("createSale pago mixto (Efectivo S/ 1.00 + Yape S/ 1.50) con vuelto exacto");
+
+      // Verificar integración en tiempo real con Caja Chica
+      const cashWithSales = await getCashOverview();
+      assert.equal(cashWithSales.activeRegister?.payments.cash, 3.5);
+      assert.equal(cashWithSales.activeRegister?.payments.yape, 1.5);
+      assert.equal(cashWithSales.activeRegister?.payments.digitalTotal, 1.5);
+      assert.equal(cashWithSales.activeRegister?.expectedCash, 53.5);
+      ok("Integración POS ↔ Caja Chica exacta: expectedCash S/ 53.50, digital Yape S/ 1.50");
+
+      // Verificar stock en 0 tras ambas ventas
+      const [depleted] = await db
+        .select({ stock: products.stock })
+        .from(products)
+        .where(eq(products.id, reused.id));
+      assert.equal(depleted.stock, 0);
+
+      // Anular venta mixta y comprobar devolución de stock + ajuste de caja chica
+      await voidSale(
+        { saleId: mixedSale.id, reason: "QA anulación de prueba" },
+        adminAuth.id
+      );
+      const [restored] = await db
+        .select({ stock: products.stock })
+        .from(products)
+        .where(eq(products.id, reused.id));
+      assert.equal(restored.stock, 1);
+
+      const voidMovs = await db
+        .select()
+        .from(stockMovements)
+        .where(
+          and(
+            eq(stockMovements.referenceId, mixedSale.id),
+            eq(stockMovements.type, "sale_void")
+          )
+        );
+      assert.equal(voidMovs.length, 1);
+      assert.equal(voidMovs[0].quantityDelta, 1);
+
+      const cashAfterVoid = await getCashOverview();
+      assert.equal(cashAfterVoid.activeRegister?.payments.cash, 2.5);
+      assert.equal(cashAfterVoid.activeRegister?.payments.yape, 0);
+      assert.equal(cashAfterVoid.activeRegister?.expectedCash, 52.5);
+      ok("voidSale devuelve stock, registra sale_void en Kardex y actualiza Caja Chica (S/ 52.50)");
+
+      // Cerrar caja de prueba del POS
+      const posClosed = await closeCashRegister(
+        { cashRegisterId: posReg.id, countedCash: 52.5, notes: "QA POS cierre exacto" },
+        adminAuth.id
+      );
+      assert.equal(posClosed.difference, 0);
+      await expectReject(
+        "voidSale impide anular ventas de una caja ya cerrada",
+        () =>
+          voidSale({ saleId: cashSale.id, reason: "Intento tardío" }, adminAuth.id),
+        /caja ya cerrada/i
+      );
     }
 
     console.log(`\n✅ TODAS LAS PRUEBAS PASARON (${passed} verificaciones OK).\n`);
@@ -575,6 +740,11 @@ async function main() {
     console.error("\n❌ FALLÓ UNA PRUEBA:", err);
   } finally {
     console.log("🧹 Limpiando datos temporales de QA en Supabase...");
+    if (createdSaleIds.length > 0) {
+      await db.delete(salePayments).where(inArray(salePayments.saleId, createdSaleIds));
+      await db.delete(saleItems).where(inArray(saleItems.saleId, createdSaleIds));
+      await db.delete(sales).where(inArray(sales.id, createdSaleIds));
+    }
     if (createdCashMovementIds.length > 0) {
       await db
         .delete(cashMovements)
