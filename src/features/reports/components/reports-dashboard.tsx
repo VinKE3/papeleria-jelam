@@ -31,6 +31,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TablePagination } from "@/components/shared/table-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import { formatPEN } from "@/lib/format";
 import type { BusinessReportData, ReportRangeKey } from "../types/reports.types";
 import { ReportTrendChart } from "./report-trend-chart";
@@ -56,6 +58,12 @@ function escapeCsvCell(value: string | number): string {
 export function ReportsDashboard({ report }: { report: BusinessReportData }) {
   const router = useRouter();
   const [rankingTab, setRankingTab] = useState<RankingTab>("profit");
+
+  const categoriesPagination = usePagination(report.categoryPerformance, 10);
+  const activeRankings =
+    rankingTab === "profit" ? report.topByProfit : report.topByUnits;
+  const rankingsPagination = usePagination(activeRankings, 10);
+  const stagnantPagination = usePagination(report.stagnantProducts, 10);
 
   const handleRangeChange = (range: ReportRangeKey) => {
     router.push(`/dashboard/reportes?range=${range}`);
@@ -338,7 +346,7 @@ export function ReportsDashboard({ report }: { report: BusinessReportData }) {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  report.categoryPerformance.map((cat) => (
+                  categoriesPagination.paginatedItems.map((cat) => (
                     <TableRow key={cat.categoryName}>
                       <TableCell className="text-xs font-medium text-foreground">
                         {cat.categoryName}
@@ -376,6 +384,17 @@ export function ReportsDashboard({ report }: { report: BusinessReportData }) {
               </TableBody>
             </Table>
           </div>
+          <TablePagination
+            page={categoriesPagination.page}
+            pageSize={categoriesPagination.pageSize}
+            totalItems={categoriesPagination.totalItems}
+            totalPages={categoriesPagination.totalPages}
+            rangeStart={categoriesPagination.rangeStart}
+            rangeEnd={categoriesPagination.rangeEnd}
+            onPageChange={categoriesPagination.setPage}
+            onPageSizeChange={categoriesPagination.handlePageSizeChange}
+            itemLabel="categorías"
+          />
         </CardContent>
       </Card>
 
@@ -394,7 +413,10 @@ export function ReportsDashboard({ report }: { report: BusinessReportData }) {
           <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/50 p-0.5">
             <button
               type="button"
-              onClick={() => setRankingTab("profit")}
+              onClick={() => {
+                setRankingTab("profit");
+                rankingsPagination.resetPage();
+              }}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                 rankingTab === "profit"
@@ -407,7 +429,10 @@ export function ReportsDashboard({ report }: { report: BusinessReportData }) {
             </button>
             <button
               type="button"
-              onClick={() => setRankingTab("units")}
+              onClick={() => {
+                setRankingTab("units");
+                rankingsPagination.resetPage();
+              }}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                 rankingTab === "units"
@@ -420,7 +445,10 @@ export function ReportsDashboard({ report }: { report: BusinessReportData }) {
             </button>
             <button
               type="button"
-              onClick={() => setRankingTab("stagnant")}
+              onClick={() => {
+                setRankingTab("stagnant");
+                stagnantPagination.resetPage();
+              }}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                 rankingTab === "stagnant"
@@ -453,10 +481,7 @@ export function ReportsDashboard({ report }: { report: BusinessReportData }) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {(rankingTab === "profit"
-                    ? report.topByProfit
-                    : report.topByUnits
-                  ).length === 0 ? (
+                  {activeRankings.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={7}
@@ -466,13 +491,15 @@ export function ReportsDashboard({ report }: { report: BusinessReportData }) {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    (rankingTab === "profit"
-                      ? report.topByProfit
-                      : report.topByUnits
-                    ).map((item, idx) => (
+                    rankingsPagination.paginatedItems.map((item, idx) => {
+                      const rank =
+                        (rankingsPagination.page - 1) * rankingsPagination.pageSize +
+                        idx +
+                        1;
+                      return (
                       <TableRow key={item.productId}>
                         <TableCell className="font-mono text-xs text-muted-foreground">
-                          {String(idx + 1).padStart(2, "0")}
+                          {String(rank).padStart(2, "0")}
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-col">
@@ -500,10 +527,22 @@ export function ReportsDashboard({ report }: { report: BusinessReportData }) {
                           {item.marginPct.toFixed(1)}%
                         </TableCell>
                       </TableRow>
-                    ))
+                    );
+                    })
                   )}
                 </TableBody>
               </Table>
+              <TablePagination
+                page={rankingsPagination.page}
+                pageSize={rankingsPagination.pageSize}
+                totalItems={rankingsPagination.totalItems}
+                totalPages={rankingsPagination.totalPages}
+                rangeStart={rankingsPagination.rangeStart}
+                rangeEnd={rankingsPagination.rangeEnd}
+                onPageChange={rankingsPagination.setPage}
+                onPageSizeChange={rankingsPagination.handlePageSizeChange}
+                itemLabel="productos"
+              />
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -530,7 +569,7 @@ export function ReportsDashboard({ report }: { report: BusinessReportData }) {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    report.stagnantProducts.map((item) => (
+                    stagnantPagination.paginatedItems.map((item) => (
                       <TableRow key={item.productId}>
                         <TableCell>
                           <div className="flex flex-col">
@@ -562,6 +601,17 @@ export function ReportsDashboard({ report }: { report: BusinessReportData }) {
                   )}
                 </TableBody>
               </Table>
+              <TablePagination
+                page={stagnantPagination.page}
+                pageSize={stagnantPagination.pageSize}
+                totalItems={stagnantPagination.totalItems}
+                totalPages={stagnantPagination.totalPages}
+                rangeStart={stagnantPagination.rangeStart}
+                rangeEnd={stagnantPagination.rangeEnd}
+                onPageChange={stagnantPagination.setPage}
+                onPageSizeChange={stagnantPagination.handlePageSizeChange}
+                itemLabel="productos"
+              />
             </div>
           )}
         </CardContent>

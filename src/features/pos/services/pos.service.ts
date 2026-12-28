@@ -152,7 +152,7 @@ export async function getPosInitialData(): Promise<PosInitialData> {
       .leftJoin(users, eq(sales.userId, users.id))
       .where(and(eq(sales.cashRegisterId, openRegister.id), isNull(sales.deletedAt)))
       .orderBy(desc(sales.createdAt))
-      .limit(50);
+      .limit(200);
 
     if (rawSales.length > 0) {
       const saleIds = rawSales.map((s) => s.id);

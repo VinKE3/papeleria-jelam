@@ -47,6 +47,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { TablePagination } from "@/components/shared/table-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import { formatLimaDateTime, formatPEN } from "@/lib/format";
 import { usePosTerminal } from "../hooks/use-pos-terminal";
 import type {
@@ -89,6 +91,7 @@ export function PosTerminal({
 }) {
   const hasOpenRegister = Boolean(data.activeRegister);
   const pos = usePosTerminal(data.products, hasOpenRegister);
+  const shiftSalesPagination = usePagination(data.shiftSales, 10);
 
   return (
     <div className="flex flex-col gap-6">
@@ -677,7 +680,7 @@ export function PosTerminal({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  data.shiftSales.map((sale) => (
+                  shiftSalesPagination.paginatedItems.map((sale) => (
                     <TableRow key={sale.id}>
                       <TableCell className="font-mono text-xs font-medium">
                         {sale.ticketCode}
@@ -743,6 +746,17 @@ export function PosTerminal({
               </TableBody>
             </Table>
           </div>
+          <TablePagination
+            page={shiftSalesPagination.page}
+            pageSize={shiftSalesPagination.pageSize}
+            totalItems={shiftSalesPagination.totalItems}
+            totalPages={shiftSalesPagination.totalPages}
+            rangeStart={shiftSalesPagination.rangeStart}
+            rangeEnd={shiftSalesPagination.rangeEnd}
+            onPageChange={shiftSalesPagination.setPage}
+            onPageSizeChange={shiftSalesPagination.handlePageSizeChange}
+            itemLabel="ventas"
+          />
         </CardContent>
       </Card>
 

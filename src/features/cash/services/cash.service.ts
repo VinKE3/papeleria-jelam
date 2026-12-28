@@ -264,7 +264,7 @@ export async function getCashOverview(): Promise<CashOverview> {
       .where(and(eq(cashRegisters.status, "closed"), isNull(cashRegisters.deletedAt)))
       .groupBy(cashRegisters.id, openedByUser.fullName, closedByUser.fullName)
       .orderBy(desc(cashRegisters.closedAt))
-      .limit(20),
+      .limit(200),
   ]);
 
   let activeRegister: ActiveCashRegister | null = null;

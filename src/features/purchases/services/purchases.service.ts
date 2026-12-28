@@ -156,7 +156,7 @@ export async function getPurchasesOverview(): Promise<PurchasesOverview> {
       .leftJoin(users, eq(purchases.userId, users.id))
       .where(isNull(purchases.deletedAt))
       .orderBy(desc(purchases.purchasedAt))
-      .limit(30),
+      .limit(200),
     db
       .select({
         id: products.id,
@@ -198,7 +198,7 @@ export async function getPurchasesOverview(): Promise<PurchasesOverview> {
       .innerJoin(products, eq(stockMovements.productId, products.id))
       .leftJoin(users, eq(stockMovements.userId, users.id))
       .orderBy(desc(stockMovements.createdAt))
-      .limit(80),
+      .limit(300),
     db
       .select({
         id: cashRegisters.id,

@@ -1,13 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePagination } from "@/hooks/use-pagination";
 import type {
   PaymentMethodKey,
   RecentSaleRow,
   SaleRowStatus,
 } from "../types/dashboard.types";
-
-const PAGE_SIZE = 6;
 
 export type StatusFilter = "all" | SaleRowStatus;
 export type PaymentFilter = "all" | PaymentMethodKey;
@@ -16,7 +15,6 @@ export function useRecentSalesTable(rows: RecentSaleRow[]) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
-  const [page, setPage] = useState(1);
   const [selectedSale, setSelectedSale] = useState<RecentSaleRow | null>(null);
 
   const filteredRows = useMemo(() => {
@@ -33,47 +31,40 @@ export function useRecentSalesTable(rows: RecentSaleRow[]) {
     });
   }, [rows, search, statusFilter, paymentFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-
-  const paginatedRows = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredRows.slice(start, start + PAGE_SIZE);
-  }, [filteredRows, currentPage]);
+  const pagination = usePagination(filteredRows, 10);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
-    setPage(1);
+    pagination.resetPage();
   };
 
   const handleStatusChange = (value: StatusFilter) => {
     setStatusFilter(value);
-    setPage(1);
+    pagination.resetPage();
   };
 
   const handlePaymentChange = (value: PaymentFilter) => {
     setPaymentFilter(value);
-    setPage(1);
+    pagination.resetPage();
   };
-
-  const rangeStart = filteredRows.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(currentPage * PAGE_SIZE, filteredRows.length);
 
   return {
     search,
     statusFilter,
     paymentFilter,
-    currentPage,
-    totalPages,
-    totalFiltered: filteredRows.length,
-    rangeStart,
-    rangeEnd,
-    paginatedRows,
+    currentPage: pagination.page,
+    pageSize: pagination.pageSize,
+    totalPages: pagination.totalPages,
+    totalFiltered: pagination.totalItems,
+    rangeStart: pagination.rangeStart,
+    rangeEnd: pagination.rangeEnd,
+    paginatedRows: pagination.paginatedItems,
     selectedSale,
     setSelectedSale,
     handleSearchChange,
     handleStatusChange,
     handlePaymentChange,
-    setPage,
+    setPage: pagination.setPage,
+    handlePageSizeChange: pagination.handlePageSizeChange,
   };
 }

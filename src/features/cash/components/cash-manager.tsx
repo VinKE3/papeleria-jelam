@@ -29,6 +29,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TablePagination } from "@/components/shared/table-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import { formatLimaDateTime, formatPEN } from "@/lib/format";
 import { useCashManager } from "../hooks/use-cash-manager";
 import type { CashOverview } from "../services/cash.service";
@@ -69,6 +71,8 @@ export function CashManager({
   } = useCashManager();
 
   const { activeRegister, history } = overview;
+  const movementsPagination = usePagination(activeRegister?.movements ?? [], 10);
+  const historyPagination = usePagination(history, 10);
 
   return (
     <div className="flex flex-col gap-6">
@@ -247,7 +251,7 @@ export function CashManager({
                           </TableCell>
                         </TableRow>
                       ) : (
-                        activeRegister.movements.map((mov) => (
+                        movementsPagination.paginatedItems.map((mov) => (
                           <TableRow key={mov.id}>
                             <TableCell className="whitespace-nowrap font-mono text-[11px] text-muted-foreground tabular-nums">
                               {formatLimaDateTime(mov.createdAt).split(",")[1]?.trim() ??
@@ -305,6 +309,17 @@ export function CashManager({
                     </TableBody>
                   </Table>
                 </div>
+                <TablePagination
+                  page={movementsPagination.page}
+                  pageSize={movementsPagination.pageSize}
+                  totalItems={movementsPagination.totalItems}
+                  totalPages={movementsPagination.totalPages}
+                  rangeStart={movementsPagination.rangeStart}
+                  rangeEnd={movementsPagination.rangeEnd}
+                  onPageChange={movementsPagination.setPage}
+                  onPageSizeChange={movementsPagination.handlePageSizeChange}
+                  itemLabel="movimientos"
+                />
               </CardContent>
             </Card>
 
@@ -432,7 +447,7 @@ export function CashManager({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  history.map((item) => {
+                  historyPagination.paginatedItems.map((item) => {
                     const isExact = Math.abs(item.difference) < 0.005;
                     return (
                       <TableRow key={item.id}>
@@ -482,6 +497,17 @@ export function CashManager({
               </TableBody>
             </Table>
           </div>
+          <TablePagination
+            page={historyPagination.page}
+            pageSize={historyPagination.pageSize}
+            totalItems={historyPagination.totalItems}
+            totalPages={historyPagination.totalPages}
+            rangeStart={historyPagination.rangeStart}
+            rangeEnd={historyPagination.rangeEnd}
+            onPageChange={historyPagination.setPage}
+            onPageSizeChange={historyPagination.handlePageSizeChange}
+            itemLabel="cierres"
+          />
         </CardContent>
       </Card>
 

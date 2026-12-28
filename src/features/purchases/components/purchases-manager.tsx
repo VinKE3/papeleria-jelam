@@ -38,6 +38,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TablePagination } from "@/components/shared/table-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import { formatLimaDateTime, formatPEN } from "@/lib/format";
 import {
   usePurchasesManager,
@@ -95,6 +97,10 @@ export function PurchasesManager({ overview }: { overview: PurchasesOverview }) 
     handleCreatePurchase,
     handleCreateAdjustment,
   } = usePurchasesManager(overview.kardex);
+
+  const purchasesPagination = usePagination(overview.purchases, 10);
+  const restockPagination = usePagination(overview.lowStockProducts, 10);
+  const kardexPagination = usePagination(filteredKardex, 10);
 
   const tabs: { value: PurchasesTab; label: string; count?: number }[] = [
     { value: "purchases", label: "Compras", count: overview.purchases.length },
@@ -241,14 +247,20 @@ export function PurchasesManager({ overview }: { overview: PurchasesOverview }) 
                   <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     value={kardexSearch}
-                    onChange={(e) => setKardexSearch(e.target.value)}
+                    onChange={(e) => {
+                      setKardexSearch(e.target.value);
+                      kardexPagination.resetPage();
+                    }}
                     placeholder="Buscar producto o motivo..."
                     className="h-8 pl-8 text-xs"
                   />
                 </div>
                 <select
                   value={kardexType}
-                  onChange={(e) => setKardexType(e.target.value as KardexTypeFilter)}
+                  onChange={(e) => {
+                    setKardexType(e.target.value as KardexTypeFilter);
+                    kardexPagination.resetPage();
+                  }}
                   aria-label="Filtrar por tipo de movimiento"
                   className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs outline-none"
                 >
@@ -296,7 +308,7 @@ export function PurchasesManager({ overview }: { overview: PurchasesOverview }) 
                       </TableCell>
                     </TableRow>
                   ) : (
-                    overview.purchases.map((pur) => (
+                    purchasesPagination.paginatedItems.map((pur) => (
                       <TableRow key={pur.id}>
                         <TableCell className="whitespace-nowrap font-mono text-[11px] text-muted-foreground tabular-nums">
                           {formatLimaDateTime(pur.purchasedAt)}
@@ -342,6 +354,17 @@ export function PurchasesManager({ overview }: { overview: PurchasesOverview }) 
                   )}
                 </TableBody>
               </Table>
+              <TablePagination
+                page={purchasesPagination.page}
+                pageSize={purchasesPagination.pageSize}
+                totalItems={purchasesPagination.totalItems}
+                totalPages={purchasesPagination.totalPages}
+                rangeStart={purchasesPagination.rangeStart}
+                rangeEnd={purchasesPagination.rangeEnd}
+                onPageChange={purchasesPagination.setPage}
+                onPageSizeChange={purchasesPagination.handlePageSizeChange}
+                itemLabel="compras"
+              />
             </div>
           )}
 
@@ -369,7 +392,7 @@ export function PurchasesManager({ overview }: { overview: PurchasesOverview }) 
                       </TableCell>
                     </TableRow>
                   ) : (
-                    overview.lowStockProducts.map((prod) => (
+                    restockPagination.paginatedItems.map((prod) => (
                       <TableRow key={prod.id}>
                         <TableCell>
                           <div className="flex flex-col">
@@ -416,6 +439,17 @@ export function PurchasesManager({ overview }: { overview: PurchasesOverview }) 
                   )}
                 </TableBody>
               </Table>
+              <TablePagination
+                page={restockPagination.page}
+                pageSize={restockPagination.pageSize}
+                totalItems={restockPagination.totalItems}
+                totalPages={restockPagination.totalPages}
+                rangeStart={restockPagination.rangeStart}
+                rangeEnd={restockPagination.rangeEnd}
+                onPageChange={restockPagination.setPage}
+                onPageSizeChange={restockPagination.handlePageSizeChange}
+                itemLabel="productos"
+              />
             </div>
           )}
 
@@ -445,7 +479,7 @@ export function PurchasesManager({ overview }: { overview: PurchasesOverview }) 
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredKardex.map((mov) => {
+                    kardexPagination.paginatedItems.map((mov) => {
                       const meta = KARDEX_TYPE_META[mov.type] ?? {
                         label: mov.type,
                         className: "bg-muted text-muted-foreground",
@@ -498,6 +532,17 @@ export function PurchasesManager({ overview }: { overview: PurchasesOverview }) 
                   )}
                 </TableBody>
               </Table>
+              <TablePagination
+                page={kardexPagination.page}
+                pageSize={kardexPagination.pageSize}
+                totalItems={kardexPagination.totalItems}
+                totalPages={kardexPagination.totalPages}
+                rangeStart={kardexPagination.rangeStart}
+                rangeEnd={kardexPagination.rangeEnd}
+                onPageChange={kardexPagination.setPage}
+                onPageSizeChange={kardexPagination.handlePageSizeChange}
+                itemLabel="movimientos"
+              />
             </div>
           )}
         </CardContent>

@@ -3,14 +3,13 @@
 import { toast } from "sonner";
 import { cn } from "cn";
 import {
-  ChevronLeft,
-  ChevronRight,
   Copy,
   MoreHorizontal,
   Printer,
   Receipt,
   Search,
 } from "lucide-react";
+import { TablePagination } from "@/components/shared/table-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -94,6 +93,7 @@ export function RecentSalesTable({ rows }: { rows: RecentSaleRow[] }) {
     statusFilter,
     paymentFilter,
     currentPage,
+    pageSize,
     totalPages,
     totalFiltered,
     rangeStart,
@@ -105,6 +105,7 @@ export function RecentSalesTable({ rows }: { rows: RecentSaleRow[] }) {
     handleStatusChange,
     handlePaymentChange,
     setPage,
+    handlePageSizeChange,
   } = useRecentSalesTable(rows);
 
   const handleCopyTicket = async (ticketCode: string) => {
@@ -276,37 +277,17 @@ export function RecentSalesTable({ rows }: { rows: RecentSaleRow[] }) {
             </Table>
           </div>
 
-          <div className="flex flex-col items-center justify-between gap-2 border-t border-border px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:px-0">
-            <span className="font-mono tabular-nums">
-              Mostrando {rangeStart}–{rangeEnd} de {totalFiltered}
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                <ChevronLeft className="size-3.5" />
-                Anterior
-              </Button>
-              <span className="px-2 font-mono text-[11px] tabular-nums">
-                {currentPage} / {totalPages}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              >
-                Siguiente
-                <ChevronRight className="size-3.5" />
-              </Button>
-            </div>
-          </div>
+          <TablePagination
+            page={currentPage}
+            pageSize={pageSize}
+            totalItems={totalFiltered}
+            totalPages={totalPages}
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            onPageChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
+            itemLabel="ventas"
+          />
         </CardContent>
       </Card>
 

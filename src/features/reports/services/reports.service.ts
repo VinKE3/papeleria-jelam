@@ -406,11 +406,11 @@ export async function getBusinessReport(
 
   const topByUnits = [...allRankings]
     .sort((a, b) => b.unitsSold - a.unitsSold)
-    .slice(0, 10);
+    .slice(0, 100);
 
   const topByProfit = [...allRankings]
     .sort((a, b) => b.profit - a.profit)
-    .slice(0, 10);
+    .slice(0, 100);
 
   // 4. Productos sin rotación (stock > 0 sin ventas en últimos 30 días)
   const lastSaleMap = new Map<string, Date>();
@@ -440,7 +440,7 @@ export async function getBusinessReport(
       };
     })
     .sort((a, b) => b.tiedCapital - a.tiedCapital)
-    .slice(0, 15);
+    .slice(0, 200);
 
   return {
     range,

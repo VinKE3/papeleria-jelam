@@ -111,7 +111,7 @@ export async function getDashboardLiveData(
       .leftJoin(users, eq(sales.userId, users.id))
       .where(isNull(sales.deletedAt))
       .orderBy(desc(sales.createdAt))
-      .limit(20),
+      .limit(200),
     db
       .select({ openingAmount: cashRegisters.openingAmount, status: cashRegisters.status })
       .from(cashRegisters)

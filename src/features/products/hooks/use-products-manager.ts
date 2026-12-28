@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { usePagination } from "@/hooks/use-pagination";
 import { formatPEN } from "@/lib/format";
 import {
   archiveProductAction,
@@ -19,8 +20,6 @@ import type {
 } from "../schemas/product.schema";
 import type { CatalogProduct } from "../services/products.service";
 
-const PAGE_SIZE = 10;
-
 export type ProductTypeFilter = "all" | "product" | "service";
 export type StockFilter = "all" | "low" | "out" | "quick";
 export type StatusFilter = "active" | "inactive" | "all";
@@ -36,7 +35,6 @@ export function useProductsManager(
   const [typeFilter, setTypeFilter] = useState<ProductTypeFilter>("all");
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
-  const [page, setPage] = useState(1);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<CatalogProduct | null>(null);
@@ -77,21 +75,12 @@ export function useProductsManager(
     });
   }, [products, search, categoryFilter, typeFilter, stockFilter, statusFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredProducts.slice(start, start + PAGE_SIZE);
-  }, [filteredProducts, currentPage]);
-
-  const rangeStart = filteredProducts.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(currentPage * PAGE_SIZE, filteredProducts.length);
+  const pagination = usePagination(filteredProducts, 10);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
     setUnmatchedBarcode(null);
-    setPage(1);
+    pagination.resetPage();
   };
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -231,7 +220,7 @@ export function useProductsManager(
     setStockFilter("all");
     setStatusFilter("active");
     setUnmatchedBarcode(null);
-    setPage(1);
+    pagination.resetPage();
   };
 
   return {
@@ -239,30 +228,32 @@ export function useProductsManager(
     categoryFilter,
     setCategoryFilter: (val: string) => {
       setCategoryFilter(val);
-      setPage(1);
+      pagination.resetPage();
     },
     typeFilter,
     setTypeFilter: (val: ProductTypeFilter) => {
       setTypeFilter(val);
-      setPage(1);
+      pagination.resetPage();
     },
     stockFilter,
     setStockFilter: (val: StockFilter) => {
       setStockFilter(val);
-      setPage(1);
+      pagination.resetPage();
     },
     statusFilter,
     setStatusFilter: (val: StatusFilter) => {
       setStatusFilter(val);
-      setPage(1);
+      pagination.resetPage();
     },
-    currentPage,
-    totalPages,
-    totalFiltered: filteredProducts.length,
-    rangeStart,
-    rangeEnd,
-    paginatedProducts,
-    setPage,
+    currentPage: pagination.page,
+    pageSize: pagination.pageSize,
+    totalPages: pagination.totalPages,
+    totalFiltered: pagination.totalItems,
+    rangeStart: pagination.rangeStart,
+    rangeEnd: pagination.rangeEnd,
+    paginatedProducts: pagination.paginatedItems,
+    setPage: pagination.setPage,
+    handlePageSizeChange: pagination.handlePageSizeChange,
     formOpen,
     setFormOpen,
     editingProduct,

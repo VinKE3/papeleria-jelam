@@ -37,6 +37,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TablePagination } from "@/components/shared/table-pagination";
+import { usePagination } from "@/hooks/use-pagination";
 import { ROLE_LABELS, formatLimaDateTime } from "@/lib/format";
 import type { UserRole } from "@/lib/security/crypto";
 import { useUsersManager } from "../hooks/use-users-manager";
@@ -242,6 +244,8 @@ export function UsersManager({
     handleResetPassword,
   } = useUsersManager();
 
+  const usersPagination = usePagination(users, 10);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -296,7 +300,7 @@ export function UsersManager({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((user) => {
+                {usersPagination.paginatedItems.map((user) => {
                   const isSelf = user.id === currentUserId;
                   const canModify =
                     user.role !== "super_admin" || currentUserRole === "super_admin";
@@ -380,6 +384,17 @@ export function UsersManager({
               </TableBody>
             </Table>
           </div>
+          <TablePagination
+            page={usersPagination.page}
+            pageSize={usersPagination.pageSize}
+            totalItems={usersPagination.totalItems}
+            totalPages={usersPagination.totalPages}
+            rangeStart={usersPagination.rangeStart}
+            rangeEnd={usersPagination.rangeEnd}
+            onPageChange={usersPagination.setPage}
+            onPageSizeChange={usersPagination.handlePageSizeChange}
+            itemLabel="usuarios"
+          />
         </CardContent>
       </Card>
 
