@@ -68,16 +68,10 @@ export default async function DashboardLayout({
     notifications.push({
       id: "low-stock",
       title: `${lowStock.value} producto(s) con stock bajo`,
-      description: "Revisa la reposición para ir al mayorista.",
+      description: "Revisa la pestaña Por reponer en Compras.",
       tone: "warning",
     });
   }
-  notifications.push({
-    id: "module-6-next",
-    title: "Siguiente paso: Módulo 6",
-    description: "Reportes de rentabilidad, top productos y exportación.",
-    tone: "info",
-  });
 
   const quickSearchItems: QuickSearchItem[] = quickItemsRaw.map((item) => ({
     id: item.id,

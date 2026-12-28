@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
+  BarChart3,
   Home,
   Monitor,
   Moon,
@@ -123,6 +124,12 @@ export function CommandMenu({ role, items }: CommandMenuProps) {
                   >
                     <Truck className="size-4" />
                     <span>Compras y Kardex</span>
+                  </CommandItem>
+                  <CommandItem
+                    onSelect={() => runCommand(() => router.push("/dashboard/reportes"))}
+                  >
+                    <BarChart3 className="size-4" />
+                    <span>Reportes y Ganancias</span>
                   </CommandItem>
                   <CommandItem
                     onSelect={() => runCommand(() => router.push("/dashboard/usuarios"))}

@@ -93,7 +93,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: "Gestión",
     items: [
-      { label: "Reportes", href: "/dashboard/reportes", icon: BarChart3, ownerOnly: true },
+      { label: "Reportes", href: "/dashboard/reportes", icon: BarChart3, ownerOnly: true, ready: true },
       {
         label: "Equipo y Roles",
         href: "/dashboard/usuarios",

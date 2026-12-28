@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
   cashRegisters,
@@ -15,6 +15,7 @@ import type {
   DashboardKpi,
   DashboardSummaryCounts,
   RecentSaleRow,
+  RevenuePoint,
   TopProductItem,
 } from "../types/dashboard.types";
 
@@ -26,6 +27,33 @@ const PAYMENT_SHORT_LABELS = {
   card: "Tarjeta",
   mixed: "Mixto",
 } as const;
+
+const limaDateKeyFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Lima",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const limaMonthKeyFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Lima",
+  year: "numeric",
+  month: "2-digit",
+});
+
+const limaMonthLabelFmt = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima",
+  month: "short",
+});
+
+const limaDayLabelFmt = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima",
+  weekday: "short",
+});
+
+function round2(n: number): number {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
 
 export async function getDashboardSummaryCounts(): Promise<DashboardSummaryCounts> {
   const [[usersCount], [categoriesCount], [productsCount], [salesCount]] =
@@ -60,7 +88,12 @@ export async function getDashboardLiveData(
   isOwner: boolean,
   counts: DashboardSummaryCounts
 ): Promise<DashboardDataPayload> {
-  const [recentSalesRaw, openRegister] = await Promise.all([
+  const todayKey = limaDateKeyFmt.format(new Date());
+  const [y, m, d] = todayKey.split("-").map((v) => Number.parseInt(v, 10));
+  const sixMonthsStart = new Date(Date.UTC(y, m - 6, 1, 5, 0, 0));
+  const thirtyDaysStart = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  const [recentSalesRaw, openRegister, seriesSalesRaw, topItemsRaw] = await Promise.all([
     db
       .select({
         id: sales.id,
@@ -84,8 +117,120 @@ export async function getDashboardLiveData(
       .from(cashRegisters)
       .where(and(eq(cashRegisters.status, "open"), isNull(cashRegisters.deletedAt)))
       .limit(1),
+    db
+      .select({
+        total: sales.total,
+        totalProfit: sales.totalProfit,
+        createdAt: sales.createdAt,
+      })
+      .from(sales)
+      .where(
+        and(
+          eq(sales.status, "completed"),
+          isNull(sales.deletedAt),
+          gte(sales.createdAt, sixMonthsStart)
+        )
+      ),
+    db
+      .select({
+        productId: saleItems.productId,
+        productName: saleItems.productName,
+        quantity: saleItems.quantity,
+        lineTotal: saleItems.lineTotal,
+        categoryName: categories.name,
+      })
+      .from(saleItems)
+      .innerJoin(sales, eq(saleItems.saleId, sales.id))
+      .leftJoin(products, eq(saleItems.productId, products.id))
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .where(
+        and(
+          eq(sales.status, "completed"),
+          isNull(sales.deletedAt),
+          gte(sales.createdAt, thirtyDaysStart)
+        )
+      ),
   ]);
 
+  // Agrupar últimos 6 meses en hora America/Lima
+  const monthBuckets = new Map<string, { label: string; revenue: number; profit: number }>();
+  for (let i = 5; i >= 0; i -= 1) {
+    const ref = new Date(Date.UTC(y, m - 1 - i, 15, 12, 0, 0));
+    const key = limaMonthKeyFmt.format(ref);
+    const labelRaw = limaMonthLabelFmt.format(ref).replace(".", "");
+    const label = labelRaw.charAt(0).toUpperCase() + labelRaw.slice(1);
+    monthBuckets.set(key, { label, revenue: 0, profit: 0 });
+  }
+
+  // Agrupar últimos 7 días en hora America/Lima
+  const dayBuckets = new Map<string, { label: string; revenue: number; profit: number }>();
+  for (let i = 6; i >= 0; i -= 1) {
+    const ref = new Date(Date.UTC(y, m - 1, d - i, 12, 0, 0));
+    const key = limaDateKeyFmt.format(ref);
+    const labelRaw =
+      i === 0 ? "Hoy" : limaDayLabelFmt.format(ref).replace(".", "");
+    const label = labelRaw.charAt(0).toUpperCase() + labelRaw.slice(1);
+    dayBuckets.set(key, { label, revenue: 0, profit: 0 });
+  }
+
+  for (const row of seriesSalesRaw) {
+    const rev = Number.parseFloat(row.total);
+    const prof = Number.parseFloat(row.totalProfit);
+    const mKey = limaMonthKeyFmt.format(row.createdAt);
+    const dKey = limaDateKeyFmt.format(row.createdAt);
+
+    const mBucket = monthBuckets.get(mKey);
+    if (mBucket) {
+      mBucket.revenue += rev;
+      mBucket.profit += prof;
+    }
+
+    const dBucket = dayBuckets.get(dKey);
+    if (dBucket) {
+      dBucket.revenue += rev;
+      dBucket.profit += prof;
+    }
+  }
+
+  const monthlySeries: RevenuePoint[] = Array.from(monthBuckets.values()).map((b) => ({
+    label: b.label,
+    revenue: round2(b.revenue),
+    ...(isOwner ? { profit: round2(b.profit) } : {}),
+  }));
+
+  const weeklySeries: RevenuePoint[] = Array.from(dayBuckets.values()).map((b) => ({
+    label: b.label,
+    revenue: round2(b.revenue),
+    ...(isOwner ? { profit: round2(b.profit) } : {}),
+  }));
+
+  // Top 5 productos en vivo (últimos 30 días)
+  const topMap = new Map<
+    string,
+    { name: string; category: string; unitsSold: number; revenue: number }
+  >();
+  for (const item of topItemsRaw) {
+    const entry = topMap.get(item.productId) ?? {
+      name: item.productName,
+      category: item.categoryName ?? "Sin categoría",
+      unitsSold: 0,
+      revenue: 0,
+    };
+    entry.unitsSold += item.quantity;
+    entry.revenue += Number.parseFloat(item.lineTotal);
+    topMap.set(item.productId, entry);
+  }
+  const topSorted = Array.from(topMap.entries())
+    .map(([id, v]) => ({ id, ...v, revenue: round2(v.revenue) }))
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 5);
+  const topLeaderRev = topSorted[0]?.revenue ?? 1;
+  const topProducts: TopProductItem[] = topSorted.map((p) => ({
+    ...p,
+    sharePercent: topLeaderRev > 0 ? Math.round((p.revenue / topLeaderRev) * 100) : 0,
+  }));
+
+  // Líneas de las últimas 20 ventas
   const saleIds = recentSalesRaw.map((s) => s.id);
   const itemsBySale = new Map<
     string,
@@ -101,10 +246,10 @@ export async function getDashboardLiveData(
         unitPrice: saleItems.unitPrice,
         lineTotal: saleItems.lineTotal,
       })
-      .from(saleItems);
+      .from(saleItems)
+      .where(inArray(saleItems.saleId, saleIds));
 
     for (const item of rawItems) {
-      if (!saleIds.includes(item.saleId)) continue;
       const list = itemsBySale.get(item.saleId) ?? [];
       list.push({
         name: item.productName,
@@ -116,33 +261,34 @@ export async function getDashboardLiveData(
     }
   }
 
-  const completedSales = recentSalesRaw.filter((s) => s.status === "completed");
-  const totalRevenue = completedSales.reduce((acc, s) => acc + Number.parseFloat(s.total), 0);
-  const totalProfit = completedSales.reduce(
-    (acc, s) => acc + Number.parseFloat(s.totalProfit),
-    0
+  const totalRevenue = round2(
+    seriesSalesRaw.reduce((acc, s) => acc + Number.parseFloat(s.total), 0)
   );
-  const avgTicket = completedSales.length > 0 ? totalRevenue / completedSales.length : 0;
+  const totalProfit = round2(
+    seriesSalesRaw.reduce((acc, s) => acc + Number.parseFloat(s.totalProfit), 0)
+  );
+  const completedCount = seriesSalesRaw.length;
+  const avgTicket = completedCount > 0 ? round2(totalRevenue / completedCount) : 0;
   const marginPct = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
 
   const kpis: DashboardKpi[] = isOwner
     ? [
         {
           id: "revenue",
-          label: "Ingresos registrados",
+          label: "Ingresos (últimos 6 meses)",
           value: formatPEN(totalRevenue),
-          deltaLabel: completedSales.length > 0 ? `${completedSales.length} ventas` : "Sin ventas aún",
-          deltaTone: completedSales.length > 0 ? "positive" : "neutral",
-          hint: "Suma de ventas completadas en Supabase",
+          deltaLabel: completedCount > 0 ? `${completedCount} ventas` : "Sin ventas aún",
+          deltaTone: completedCount > 0 ? "positive" : "neutral",
+          hint: "Suma real de ventas completadas",
           icon: "revenue",
         },
         {
           id: "profit",
-          label: "Ganancia neta estimada",
+          label: "Ganancia bruta acumulada",
           value: formatPEN(totalProfit),
           deltaLabel: totalRevenue > 0 ? `${marginPct.toFixed(1)}% margen` : "0.0% margen",
           deltaTone: totalProfit > 0 ? "positive" : "neutral",
-          hint: "Ventas menos costo real unitario",
+          hint: "Ventas menos costo real congelado",
           icon: "profit",
         },
         {
@@ -174,7 +320,7 @@ export async function getDashboardLiveData(
               ? `Inicio ${formatPEN(openRegister[0].openingAmount)}`
               : "Pendiente apertura",
           deltaTone: openRegister.length > 0 ? "positive" : "neutral",
-          hint: "Módulo de caja chica activo en M3",
+          hint: "Abre el turno en Caja Chica para cobrar",
           icon: "cash",
         },
         {
@@ -190,7 +336,7 @@ export async function getDashboardLiveData(
           id: "ticket",
           label: "Ticket promedio",
           value: formatPEN(avgTicket),
-          deltaLabel: `${completedSales.length} completadas`,
+          deltaLabel: `${completedCount} completadas`,
           deltaTone: "neutral",
           hint: "Promedio por atención en mostrador",
           icon: "ticket",
@@ -219,7 +365,7 @@ export async function getDashboardLiveData(
       itemsSummary: summary,
       cashierName: sale.cashierName ?? "Cajero",
       paymentMethod: sale.paymentMethod,
-      status: sale.status,
+      status: sale.status === "voided" ? "voided" : "completed",
       dateTimeLabel: formatLimaDateTime(sale.createdAt),
       total: Number.parseFloat(sale.total),
       cashReceived: sale.cashReceived ? Number.parseFloat(sale.cashReceived) : undefined,
@@ -234,31 +380,14 @@ export async function getDashboardLiveData(
     subtitle: `${sale.cashierName} · ${sale.itemsSummary}`,
     amount: sale.total,
     paymentMethod: sale.paymentMethod,
-    timeLabel: sale.dateTimeLabel,
+    timeLabel: sale.dateTimeLabel.split(",")[1]?.trim() ?? sale.dateTimeLabel,
   }));
-
-  const topProducts: TopProductItem[] = [];
 
   return {
     mode: "live",
     kpis,
-    monthlySeries: [
-      { label: "Jul", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Ago", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Set", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Oct", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Nov", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Dic", revenue: totalRevenue, ...(isOwner ? { profit: totalProfit } : {}) },
-    ],
-    weeklySeries: [
-      { label: "Lun", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Mar", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Mié", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Jue", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Vie", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Sáb", revenue: 0, ...(isOwner ? { profit: 0 } : {}) },
-      { label: "Hoy", revenue: totalRevenue, ...(isOwner ? { profit: totalProfit } : {}) },
-    ],
+    monthlySeries,
+    weeklySeries,
     recentActivity,
     topProducts,
     recentSales,

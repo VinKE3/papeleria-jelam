@@ -55,6 +55,11 @@ import {
   createStockAdjustment,
   getPurchasesOverview,
 } from "@/features/purchases/services/purchases.service";
+import {
+  getDashboardLiveData,
+  getDashboardSummaryCounts,
+} from "@/features/dashboard/services/dashboard.service";
+import { getBusinessReport } from "@/features/reports/services/reports.service";
 import { signPayload, verifySignedPayload } from "@/lib/security/crypto";
 import { hashPassword, verifyPassword } from "@/lib/security/password";
 
@@ -856,6 +861,53 @@ async function main() {
         { cashRegisterId: purReg.id, countedCash: 39, notes: "QA cierre compras" },
         adminAuth.id
       );
+
+      console.log("\n=== BLOQUE 6: Reportes de Rentabilidad y Dashboard en Vivo (Módulo 6) ===");
+
+      const report = await getBusinessReport("30d");
+      assert.ok(report.kpis.totalRevenue >= 2.5, "totalRevenue debe incluir la venta QA");
+      assert.ok(report.kpis.grossProfit >= 1.37, "grossProfit debe incluir la ganancia QA");
+      assert.ok(
+        report.kpis.wasteLossValue > 0,
+        "wasteLossValue debe reflejar la merma QA"
+      );
+      assert.ok(
+        report.paymentBreakdown.some((p) => p.method === "cash" && p.amount >= 2.5),
+        "paymentBreakdown debe incluir cobro en efectivo"
+      );
+      assert.ok(
+        report.topByProfit.some((p) => p.productId === svc.id || p.productId === reused.id),
+        "topByProfit debe incluir los ítems vendidos"
+      );
+      assert.ok(
+        report.categoryPerformance.some((c) => c.categoryName === catName),
+        "categoryPerformance debe incluir la categoría QA"
+      );
+      assert.ok(
+        report.stagnantProducts.some((p) => p.productId === prodNoBarcodeA.id),
+        "stagnantProducts debe detectar el producto QA sin ventas"
+      );
+      ok("getBusinessReport('30d') calcula ingresos, ganancia, mermas, categorías y sin rotación");
+
+      const liveCounts = await getDashboardSummaryCounts();
+      const ownerLive = await getDashboardLiveData(true, liveCounts);
+      const cashierLive = await getDashboardLiveData(false, liveCounts);
+      assert.equal(ownerLive.monthlySeries.length, 6);
+      assert.equal(ownerLive.weeklySeries.length, 7);
+      assert.ok(ownerLive.topProducts.length > 0, "topProducts vivo debe traer productos");
+      assert.ok(
+        ownerLive.monthlySeries.every((pt) => typeof pt.profit === "number"),
+        "Dueño debe recibir profit en series"
+      );
+      assert.ok(
+        cashierLive.monthlySeries.every((pt) => !("profit" in pt)),
+        "Cajero NO debe recibir profit en series"
+      );
+      assert.ok(
+        cashierLive.weeklySeries.every((pt) => !("profit" in pt)),
+        "Cajero NO debe recibir profit en series semanales"
+      );
+      ok("getDashboardLiveData conecta series/Top 5 reales y cumple RBAC estricto");
     }
 
     console.log(`\n✅ TODAS LAS PRUEBAS PASARON (${passed} verificaciones OK).\n`);

@@ -58,7 +58,14 @@ Sistema web moderno para **Papelería JELAM** (Perú, `S/ PEN`, `America/Lima`) 
   - [x] Lista de reposición (`stock <= minStock`) con botón **Reponer** en 1 clic
   - [x] Registro de mermas/ajustes (`waste`, `adjustment_out`, `adjustment_in`) y Kardex filtrable
   - [x] Activado en `AppShell`, `Ctrl+K` y skeleton `loading.tsx`
-- [ ] **Módulo 6 — Dashboard y Métricas de Rentabilidad (conectar 100% vivo)**
+- [x] **Módulo 6 — Reportes de Rentabilidad y Dashboard 100% Vivo**
+  - [x] `/dashboard/reportes` exclusivo de dueños (`admin` / `super_admin`) con filtros (`7d`, `30d`, `month`, `90d`, `all`)
+  - [x] Ganancia bruta/neta real, egresos operativos, mermas estimadas e inversión en compras
+  - [x] Gráfico interactivo Área/Barras (`Recharts`), cobros por medio de pago y tabla de rentabilidad por categoría
+  - [x] Rankings Top 10 (*Más rentables*, *Más vendidos*) y detector de **productos sin rotación** (capital parado)
+  - [x] Exportación CSV compatible con Excel (BOM UTF-8)
+  - [x] `getDashboardLiveData` conectado 100% a series reales (`America/Lima`) y Top 5 en vivo con RBAC estricto
+  - [x] Activado en `AppShell`, `Ctrl+K` y skeleton `loading.tsx`
 
 ## 4. Bloqueos / Notas
 - Cambiar la contraseña inicial de `admin` (`Jelam2026!`) desde `/dashboard/usuarios` después del primer ingreso.

@@ -5,11 +5,12 @@ import { useState } from "react";
 import { cn } from "cn";
 import {
   ArrowRight,
+  BarChart3,
   CheckCircle2,
-  Circle,
-  Clock,
   Database,
+  ShoppingCart,
   Sparkles,
+  Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ const ROADMAP_MODULES = [
   { step: 3, title: "Caja Chica y Arqueo Diario", status: "done" as const },
   { step: 4, title: "Punto de Venta (POS) + Ticket", status: "done" as const },
   { step: 5, title: "Compras y Kardex", status: "done" as const },
-  { step: 6, title: "Reportes de Ganancias", status: "next" as const },
+  { step: 6, title: "Reportes de Ganancias", status: "done" as const },
 ];
 
 export function DashboardView({
@@ -115,13 +116,32 @@ export function DashboardView({
             </button>
           </div>
 
+          <Button
+            nativeButton={false}
+            render={<Link href="/dashboard/pos" />}
+            size="sm"
+          >
+            <ShoppingCart className="size-3.5" />
+            Abrir POS
+          </Button>
+          <Button
+            nativeButton={false}
+            variant="outline"
+            render={<Link href="/dashboard/caja" />}
+            size="sm"
+          >
+            <Wallet className="size-3.5" />
+            Caja Chica
+          </Button>
           {isOwner && (
             <Button
               nativeButton={false}
-              render={<Link href="/dashboard/usuarios" />}
+              variant="outline"
+              render={<Link href="/dashboard/reportes" />}
               size="sm"
             >
-              Gestionar equipo
+              <BarChart3 className="size-3.5" />
+              Reportes
               <ArrowRight className="size-3.5" />
             </Button>
           )}
@@ -175,10 +195,10 @@ export function DashboardView({
       <Card className="border-border bg-card shadow-none">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold">
-            Hoja de ruta de implementación
+            Sistema completo (6 de 6 módulos activos)
           </CardTitle>
           <CardDescription className="text-xs">
-            Progreso real del sistema en Supabase módulo por módulo.
+            Todos los módulos de Papelería JELAM están operativos y conectados a Supabase.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -188,13 +208,7 @@ export function DashboardView({
                 key={mod.step}
                 className="flex items-center gap-2.5 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs"
               >
-                {mod.status === "done" ? (
-                  <CheckCircle2 className="size-4 shrink-0 text-success" />
-                ) : mod.status === "next" ? (
-                  <Clock className="size-4 shrink-0 text-warning" />
-                ) : (
-                  <Circle className="size-4 shrink-0 text-muted-foreground/40" />
-                )}
+                <CheckCircle2 className="size-4 shrink-0 text-success" />
                 <span className="font-mono text-[10px] text-muted-foreground">
                   M{mod.step}
                 </span>
