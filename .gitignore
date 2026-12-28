@@ -21,5 +21,6 @@ google-services.json
 
 # Logs y OS
 *.log
+*.tsbuildinfo
 .DS_Store
 Thumbs.db
