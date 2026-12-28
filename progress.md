@@ -70,6 +70,10 @@ Sistema web moderno para **Papelería JELAM** (Perú, `S/ PEN`, `America/Lima`) 
   - [x] Hook `src/hooks/use-pagination.ts` y componente `src/components/shared/table-pagination.tsx`
   - [x] Conectado en las 11 tablas del sistema (Dashboard, Productos, Caja Chica ×2, POS, Compras ×3, Reportes ×3, Equipo y Roles)
   - [x] Límites de lectura ampliados en servicios (`200–300` registros) para paginar historial real sin cortes prematuros
+- [x] **Centro de Notificaciones Operativo (`NotificationsMenu`)**
+  - [x] Servicio real `getBusinessNotifications(isOwner)` con RBAC: caja cerrada/turno largo, agotados, stock bajo, anulaciones hoy, mermas recientes y diferencia en último cierre
+  - [x] Contador numérico de no leídas, huellas dinámicas (`localStorage` vía `useSyncExternalStore`), marcado individual/masivo y botón Actualizar
+  - [x] Deep-linking directo a `/dashboard/compras?tab=restock|kardex` y `/dashboard/productos?stock=low|out`
 
 ## 4. Bloqueos / Notas
 - Cambiar la contraseña inicial de `admin` (`Jelam2026!`) desde `/dashboard/usuarios` después del primer ingreso.

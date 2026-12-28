@@ -75,6 +75,7 @@ type ProductsManagerProps = {
   summary: CatalogSummary;
   isOwner: boolean;
   initialQuery: string;
+  initialStockFilter?: StockFilter;
 };
 
 export function ProductsManager({
@@ -83,6 +84,7 @@ export function ProductsManager({
   summary,
   isOwner,
   initialQuery,
+  initialStockFilter = "all",
 }: ProductsManagerProps) {
   const {
     search,
@@ -127,7 +129,7 @@ export function ProductsManager({
     handleArchiveProduct,
     handleCreateCategory,
     resetFilters,
-  } = useProductsManager(products, initialQuery, isOwner);
+  } = useProductsManager(products, initialQuery, isOwner, initialStockFilter);
 
   const alertCount = summary.lowStockCount + summary.outOfStockCount;
 

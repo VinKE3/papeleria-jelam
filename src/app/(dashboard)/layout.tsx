@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
-import { and, count, eq, isNull, lte } from "drizzle-orm";
-import { AppShell, type ShellNotification } from "@/components/shared/app-shell";
+import { and, eq, isNull } from "drizzle-orm";
+import { AppShell } from "@/components/shared/app-shell";
 import type { QuickSearchItem } from "@/components/shared/command-menu";
 import { db } from "@/db";
-import { cashRegisters, categories, products } from "@/db/schema";
+import { categories, products } from "@/db/schema";
 import { getActiveUserById } from "@/features/auth/services/auth.service";
-import { getSession } from "@/lib/security/action-guard";
+import { getBusinessNotifications } from "@/features/notifications/services/notifications.service";
+import { getSession, isAdminRole } from "@/lib/security/action-guard";
 
 export default async function DashboardLayout({
   children,
@@ -23,23 +24,11 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  const isOwner = isAdminRole(activeUser.role);
+
   // Cargar alertas reales y catálogo ligero para búsqueda rápida Ctrl+K
-  const [[openRegister], [lowStock], quickItemsRaw] = await Promise.all([
-    db
-      .select({ value: count() })
-      .from(cashRegisters)
-      .where(and(eq(cashRegisters.status, "open"), isNull(cashRegisters.deletedAt))),
-    db
-      .select({ value: count() })
-      .from(products)
-      .where(
-        and(
-          eq(products.type, "product"),
-          eq(products.isActive, true),
-          isNull(products.deletedAt),
-          lte(products.stock, products.minStock)
-        )
-      ),
+  const [notifications, quickItemsRaw] = await Promise.all([
+    getBusinessNotifications(isOwner),
     db
       .select({
         id: products.id,
@@ -52,26 +41,8 @@ export default async function DashboardLayout({
       .from(products)
       .leftJoin(categories, eq(products.categoryId, categories.id))
       .where(and(eq(products.isActive, true), isNull(products.deletedAt)))
-      .limit(20),
+      .limit(25),
   ]);
-
-  const notifications: ShellNotification[] = [];
-  if ((openRegister?.value ?? 0) === 0) {
-    notifications.push({
-      id: "cash-closed",
-      title: "Caja chica cerrada",
-      description: "Abre el turno en Caja Chica antes de empezar a cobrar.",
-      tone: "warning",
-    });
-  }
-  if ((lowStock?.value ?? 0) > 0) {
-    notifications.push({
-      id: "low-stock",
-      title: `${lowStock.value} producto(s) con stock bajo`,
-      description: "Revisa la pestaña Por reponer en Compras.",
-      tone: "warning",
-    });
-  }
 
   const quickSearchItems: QuickSearchItem[] = quickItemsRaw.map((item) => ({
     id: item.id,

@@ -27,13 +27,14 @@ export type StatusFilter = "active" | "inactive" | "all";
 export function useProductsManager(
   products: CatalogProduct[],
   initialQuery: string,
-  isOwner: boolean
+  isOwner: boolean,
+  initialStockFilter: StockFilter = "all"
 ) {
   const router = useRouter();
   const [search, setSearch] = useState(initialQuery);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState<ProductTypeFilter>("all");
-  const [stockFilter, setStockFilter] = useState<StockFilter>("all");
+  const [stockFilter, setStockFilter] = useState<StockFilter>(initialStockFilter);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
 
   const [formOpen, setFormOpen] = useState(false);

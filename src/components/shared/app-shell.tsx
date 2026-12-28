@@ -5,12 +5,9 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cn } from "cn";
 import {
-  AlertTriangle,
   BarChart3,
-  Bell,
   ChevronRight,
   Home,
-  Info,
   LogOut,
   Menu,
   Package,
@@ -25,15 +22,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Sheet,
   SheetContent,
   SheetHeader,
@@ -41,9 +29,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { logoutAction } from "@/features/auth/actions/auth.actions";
+import type { AppNotification } from "@/features/notifications/services/notifications.service";
 import { ROLE_LABELS } from "@/lib/format";
 import type { UserRole } from "@/lib/security/crypto";
 import { CommandMenu, type QuickSearchItem } from "./command-menu";
+import { NotificationsMenu } from "./notifications-menu";
 import { ThemeToggle } from "./theme-toggle";
 
 export type ShellUser = {
@@ -51,14 +41,6 @@ export type ShellUser = {
   fullName: string;
   username: string;
   role: UserRole;
-};
-
-export type ShellNotification = {
-  id: string;
-  title: string;
-  description: string;
-  tone: "warning" | "info";
-  href?: string;
 };
 
 type NavItem = {
@@ -304,7 +286,7 @@ export function AppShell({
   children,
 }: {
   user: ShellUser;
-  notifications?: ShellNotification[];
+  notifications?: AppNotification[];
   quickSearchItems?: QuickSearchItem[];
   children: React.ReactNode;
 }) {
@@ -313,7 +295,6 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(false);
 
   const currentLabel = ROUTE_LABELS[pathname] ?? "Panel general";
-  const hasUnread = notifications.length > 0;
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -395,62 +376,7 @@ export function AppShell({
 
             <ThemeToggle />
 
-            {/* Campana de notificaciones */}
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="relative"
-                    aria-label="Ver notificaciones"
-                  />
-                }
-              >
-                <Bell className="size-4" />
-                {hasUnread && (
-                  <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-background" />
-                )}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="flex items-center justify-between">
-                    <span>Alertas del negocio</span>
-                    <span className="font-mono text-[10px] text-muted-foreground">
-                      {notifications.length}
-                    </span>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {notifications.length === 0 ? (
-                    <div className="px-2 py-4 text-center text-xs text-muted-foreground">
-                      Todo en orden. Sin alertas pendientes.
-                    </div>
-                  ) : (
-                    notifications.map((note) => (
-                      <DropdownMenuItem
-                        key={note.id}
-                        className="flex items-start gap-2.5 py-2.5"
-                      >
-                        {note.tone === "warning" ? (
-                          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-                        ) : (
-                          <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-                        )}
-                        <div className="flex min-w-0 flex-col gap-0.5">
-                          <span className="text-xs font-medium text-foreground">
-                            {note.title}
-                          </span>
-                          <span className="text-[11px] leading-snug text-muted-foreground">
-                            {note.description}
-                          </span>
-                        </div>
-                      </DropdownMenuItem>
-                    ))
-                  )}
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <NotificationsMenu userId={user.id} notifications={notifications} />
           </div>
         </header>
 

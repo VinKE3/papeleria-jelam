@@ -77,7 +77,13 @@ const KARDEX_TYPE_META: Record<string, { label: string; className: string }> = {
   },
 };
 
-export function PurchasesManager({ overview }: { overview: PurchasesOverview }) {
+export function PurchasesManager({
+  overview,
+  initialTab = "purchases",
+}: {
+  overview: PurchasesOverview;
+  initialTab?: PurchasesTab;
+}) {
   const {
     activeTab,
     setActiveTab,
@@ -96,7 +102,7 @@ export function PurchasesManager({ overview }: { overview: PurchasesOverview }) 
     filteredKardex,
     handleCreatePurchase,
     handleCreateAdjustment,
-  } = usePurchasesManager(overview.kardex);
+  } = usePurchasesManager(overview.kardex, initialTab);
 
   const purchasesPagination = usePagination(overview.purchases, 10);
   const restockPagination = usePagination(overview.lowStockProducts, 10);

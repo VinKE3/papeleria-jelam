@@ -20,9 +20,12 @@ import type {
 export type PurchasesTab = "purchases" | "restock" | "kardex";
 export type KardexTypeFilter = "all" | KardexMovementRecord["type"];
 
-export function usePurchasesManager(kardex: KardexMovementRecord[]) {
+export function usePurchasesManager(
+  kardex: KardexMovementRecord[],
+  initialTab: PurchasesTab = "purchases"
+) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<PurchasesTab>("purchases");
+  const [activeTab, setActiveTab] = useState<PurchasesTab>(initialTab);
   const [purchaseOpen, setPurchaseOpen] = useState(false);
   const [prefillProductId, setPrefillProductId] = useState<string | null>(null);
   const [adjustmentOpen, setAdjustmentOpen] = useState(false);
